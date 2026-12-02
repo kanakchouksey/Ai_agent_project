@@ -1,36 +1,57 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Opportunity Radar
 
-## Getting Started
+**Opportunity Radar** helps Indian college students discover **currently open** internships, hackathons, competitions, scholarships, fellowships, and open-source programs matched to their profile using live web data.
 
-First, run the development server:
+It combines **TinyFish Search & Fetch** with **Google Gemini** (`@google/genai`) over a streaming Server-Sent Events (SSE) pipeline:
+1. **Understand**: Extracts categories, keywords, skills, and targeted search queries from your goal and profile.
+2. **Gather**: Searches 20 trusted Indian & global student platforms (plus an open-web search) and fetches live listing pages in parallel.
+3. **Triage**: Filters out listicles, news recaps, and past-cycle pages.
+4. **Extract & Match**: Extracts only currently open or upcoming opportunities with evidence, deadlines, and a personalized `fit_score` (1–10).
+5. **Validate & Rank**: Drops expired deadlines in code, deduplicates, and ranks by fit and nearest deadline.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+---
+
+## Setup in 4 Steps
+
+1. **Install dependencies**
+   ```bash
+   npm install
+   ```
+
+2. **Add your API keys to `.env.local`**
+   Copy `.env.example` to `.env.local` and fill in your keys:
+   ```env
+   TINYFISH_API_KEY=your_tinyfish_api_key_here
+   GEMINI_API_KEY=your_gemini_api_key_here
+   GEMINI_MODEL=gemini-3.5-flash-lite
+   ```
+
+3. **Test the 20 trusted sources**
+   ```bash
+   npm run test:sources
+   ```
+   This fetches all 20 source URLs with TinyFish Fetch and prints a table of status, character count, and a 120-character preview.
+
+4. **Start the development server**
+   ```bash
+   npm run dev
+   ```
+   Open [http://localhost:3000](http://localhost:3000) in your browser.
+
+---
+
+## How to Add or Remove Sources
+
+All 20 trusted sources live in [`config/sources.ts`](config/sources.ts). Each entry has:
+```ts
+{
+  name: "Devfolio",
+  url: "https://devfolio.co/hackathons",
+  domain: "devfolio.co",
+  category: "Hackathons",
+  jsHeavy: false,
+}
 ```
+Add, edit, or remove entries in `TRUSTED_SOURCES`—both the `/api/radar` pipeline and `npm run test:sources` read directly from this file.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+> **Note on `jsHeavy` sources:** Some platforms (such as Hack2skill, DoraHacks, Unstop, Kaggle, and Buddy4Study) rely heavily on client-side JavaScript rendering and may return thin text (`< 500` characters) with the TinyFish Fetch API. They are marked `jsHeavy: true` in `config/sources.ts` and are prime candidates for upgrading to the **TinyFish Agent API** in a future version.
